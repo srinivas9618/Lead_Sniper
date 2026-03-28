@@ -1,0 +1,325 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        0
+      ],
+      "id": "d54776b5-4e86-4942-b4bd-9626cb5d34e4",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        896,
+        176
+      ],
+      "id": "858862db-4891-4943-a059-351310dcd361",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "MHe1hIb9tF6uJprJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AP5U6GRED",
+          "mode": "id"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "03e0ca94-6ff2-4f6f-a7c8-8ddf2b2e6127",
+      "name": "Send a message",
+      "webhookId": "5017edc1-c310-48b7-a83a-625f95683c03",
+      "credentials": {
+        "slackApi": {
+          "id": "WIhnNTCIrcJBVIQR",
+          "name": "Slack account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/n8n-io/n8n/events?per_page=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        16,
+        0
+      ],
+      "id": "6c202919-13d4-40a3-941e-14d947faa750",
+      "name": "Get latest 100 events ",
+      "credentials": {
+        "githubApi": {
+          "id": "O3ST3YYJEpe3c8fv",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{`https://api.github.com/users/${$json.actor.login}`}}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        480,
+        0
+      ],
+      "id": "d9aef045-9a43-4a6c-9e8b-1561de116ed5",
+      "name": "Get stargazers github profiles",
+      "credentials": {
+        "githubApi": {
+          "id": "O3ST3YYJEpe3c8fv",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d4ed0209-b6d4-476c-a27d-a55825dcc1ca",
+              "leftValue": "={{ $json.followers }}",
+              "rightValue": 100,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "34fc4a51-a32f-467d-811a-6b4930ce5ff6",
+              "leftValue": "={{ $json.public_repos }}",
+              "rightValue": 50,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        688,
+        0
+      ],
+      "id": "79f0153f-0420-4929-ac57-3330b25689dd",
+      "name": "Filter valuable stargazers"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze this GitHub lead data:\n- Name: {{$json.name || $json.login }}\n- Bio: {{ $json.bio || \"No bio available\" }}\n- Company: {{ $json.company || \"Independent\" }}\n\nTASK:\n1. Analyze the \"Bio\" and \"Company\" fields.\n2. Generate exactly one professional sentence (max 20 words) explaining why we should reach out to this user for a technical partnership.\n3. Output the entire result as a formatted message for Slack/Discord using the exact structure below:\n\nGive output in the following format:\n\n🚀 *New High-Value Lead Found!*\n\n *Name:* [Insert Name]\n *Bio:* [Insert Bio]\n\n💡*[Insert your 1-sentence pitch here]*\n\n🔗 [View GitHub Profile](https://github.com/{{ $json.login }})",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        896,
+        0
+      ],
+      "id": "efcd0644-5572-4a0a-ac60-e3b4ea82594e",
+      "name": "Generate a slack msg including salespitch "
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "42a2339e-64a9-459d-94bc-bd4e49d00b6c",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "={{ \"WatchEvent\" }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "90f54d57-3f00-46ab-808d-4faa309b48f8",
+              "leftValue": "={{ $json.payload.action }}",
+              "rightValue": "={{ \"started\"}}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "2faf6f13-6023-4702-b889-589931214628",
+              "leftValue": "={{ ( $now.toMillis() - new Date($json.created_at).getTime())/1000 }}",
+              "rightValue": 35,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ true }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        240,
+        0
+      ],
+      "id": "62cbaf36-fe6b-4ef6-9275-14899d59d86b",
+      "name": "Filter stargazers in last 30 seconds"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get latest 100 events ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate a slack msg including salespitch ",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get latest 100 events ": {
+      "main": [
+        [
+          {
+            "node": "Filter stargazers in last 30 seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get stargazers github profiles": {
+      "main": [
+        [
+          {
+            "node": "Filter valuable stargazers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter valuable stargazers": {
+      "main": [
+        [
+          {
+            "node": "Generate a slack msg including salespitch ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate a slack msg including salespitch ": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter stargazers in last 30 seconds": {
+      "main": [
+        [
+          {
+            "node": "Get stargazers github profiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "abe741cda43baf8873600e0ebaa48c4aa2a0a6621d6821ea5e07d0594da3e078"
+  }
+}
